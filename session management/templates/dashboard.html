@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dashboard</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 600px; margin: 50px auto; }
+        .session-info { background: #f8f9fa; padding: 20px; border-radius: 5px; }
+        button { padding: 10px 20px; background: #dc3545; color: white; border: none; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <h2>Dashboard</h2>
+    
+    <div class="session-info">
+        <h3>Your Session Data:</h3>
+        <pre>{{ session_data }}</pre>
+    </div>
+    
+    <br>
+    <button onclick="logout()">Logout</button>
+    
+    <script>
+        async function logout() {
+            try {
+                const response = await fetch('/logout', {method: 'POST'});
+                const data = await response.json();
+                
+                if (data.success) {
+                    alert('Logged out successfully');
+                    window.location.href = '/';
+                } else {
+                    alert('Logout failed');
+                }
+            } catch (error) {
+                alert('Logout failed');
+            }
+        }
+    </script>
+</body>
+</html>

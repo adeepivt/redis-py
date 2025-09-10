@@ -1,4 +1,4 @@
-from flask import Flask, request, jsonify, make_response
+from flask import Flask, request, jsonify, make_response, render_template, url_for, redirect
 import redis
 from models.user import User
 from models.session import UserSession  
@@ -14,13 +14,23 @@ USERS = {
     "jane": {"user_id": "456", "username": "jane", "email": "jane@example.com", "password": "password456"}
 }
 
+@app.route('/')
+def home():
+    session_id = request.cookies.get('session_id')
+    if session_id:
+        user_session = session_dao.get_session(session_id)
+        if user_session and session_dao.get_session(session_id):
+            return redirect(url_for('dashboard'))
+    return render_template('login.html')
+
 @app.route('/login', methods=['POST'])
 def login():
     """Login endpoint"""
     data = request.get_json()
     username = data.get('username')
     password = data.get('password')
-    
+    remember_me = data.get('remember_me', False)
+
     if username in USERS and USERS[username]['password'] == password:
         user_data = USERS[username]
         
@@ -30,7 +40,8 @@ def login():
             'login_time': UserSession(user_data['user_id']).created_at
         })
         
-        success = session_dao.save_session(session)
+        ttl = 7*24*3600 if remember_me else 1800
+        success = session_dao.save_session(session, ttl)
         
         if success:
             response = make_response(jsonify({
@@ -39,6 +50,8 @@ def login():
                 'session_id': session.session_id
             }))
             response.set_cookie('session_id', session.session_id, max_age=1800)
+            print("Cookies stored in response:", request.cookies)
+            
             return response
         else:
             return jsonify({'success': False, 'message': 'Session creation failed'}), 500
@@ -84,6 +97,23 @@ def logout():
     response.set_cookie('session_id', '', expires=0)
     
     return response
+
+
+@app.route('/dashboard')
+def dashboard():
+    """Dashboard page - requires session"""
+
+    session_id = request.cookies.get('session_id')
+    
+    if not session_id:
+        return render_template('login.html', error="Please login first")
+    
+    session = session_dao.get_session(session_id)
+    if not session:
+        return render_template('login.html', error="Session expired, please login again")
+    
+    return render_template('dashboard.html', session_data=session.session_data)
+
 
 if __name__ == '__main__':
     app.run(debug=True, port=5000)

@@ -54,6 +54,10 @@ class SessionDAO:
                 return False
             
             ttl = additional_seconds or self.DEFAULT_TTL
+            current_ttl = self.redis.ttl(key)
+            if current_ttl > self.DEFAULT_TTL * 2:
+                ttl = 7 * 24 * 3600
+
             result = self.redis.expire(key, ttl)
             return result
             
